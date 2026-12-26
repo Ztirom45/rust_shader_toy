@@ -9,10 +9,27 @@ void main()
 {
     gl_Position = vec4(quadVertices[gl_VertexID], 0.0, 1.0);
 } "#;
-pub fn get_fragment_shader() -> String{ 
-    let contents = fs::read_to_string("src/shader.fs.glsl")
-        .expect("Should have been able to read the file");
-    return contents;
+pub fn get_fragment_shader() -> String{
+    let args: Vec<String> = env::args().collect();
+    let arg_len = args.len();
+    match arg_len {
+      1 => {
+        let contents = fs::read_to_string("src/shader.fs.glsl")
+          .expect("Not able to read file: src/shader.fs.glsl argument: maybe wrong path");
+          return contents;
+      },
+      2 => {
+          let contents = fs::read_to_string(args[1].clone())
+          .expect("Not able to read file given as argument: maybe wrong path");
+          return contents;
+
+      }
+      _ => {
+        println!("not able to parse arguments");
+        return String::from("");
+      }
+    }
+
 }
 
 pub unsafe fn make_shader() -> u32{

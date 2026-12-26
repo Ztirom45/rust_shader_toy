@@ -20,4 +20,6 @@ out vec4 final_color; //pixel output color
 ```
 
 ## run
-`cargo run`
+`cargo run` -> runs with fragment_shader src/shader.fs.gls
+`cargo run <shader>` -> runs with fragment_shader <shader>
+
