@@ -1,0 +1,216 @@
+#version 460 core
+
+in vec4 gl_FragCoord;
+out vec4 final_color;
+
+uniform vec2 iResolution;
+uniform float iTime;
+uniform vec4 iMouse; // mouse pixel coords. xy: current (if MLB down), zw: click
+
+
+const float NOISE_AMP = 0.5;
+
+int hashlist[256] = {
+     208,34,231,213,32,248,233,56,161,78,24,140,71,48,140,254,245,255,247,247,40,
+     185,248,251,245,28,124,204,204,76,36,1,107,28,234,163,202,224,245,128,167,204,
+     9,92,217,54,239,174,173,102,193,189,190,121,100,108,167,44,43,77,180,204,8,81,
+     70,223,11,38,24,254,210,210,177,32,81,195,243,125,8,169,112,32,97,53,195,13,
+     203,9,47,104,125,117,114,124,165,203,181,235,193,206,70,180,174,0,167,181,41,
+     164,30,116,127,198,245,146,87,224,149,206,57,4,192,210,65,210,129,240,178,105,
+     228,108,245,148,140,40,35,195,38,58,65,207,215,253,65,85,208,76,62,3,237,55,89,
+     232,50,217,64,244,157,199,121,252,90,17,212,203,149,152,140,187,234,177,73,174,
+     193,100,192,143,97,53,145,135,19,103,13,90,135,151,199,91,239,247,33,39,145,
+     101,120,99,3,186,86,99,41,237,203,111,79,220,135,158,42,30,154,120,67,87,167,
+     135,176,183,191,253,115,184,21,233,58,129,233,142,39,128,211,118,137,139,255,
+     114,20,218,113,154,27,127,246,250,1,8,198,250,209,92,222,173,21,88,102,219
+};
+
+const int SEED = 0;
+
+//& only use the last 7 bits for a number between 0 and 255 and not the sign
+int noise3(vec3 p){
+    int tmp = hashlist[int(p.z+SEED)&255];
+    tmp = hashlist[int(tmp+p.y)&255];
+    tmp = hashlist[int(tmp+p.x)&255];
+    return tmp;
+}
+float line_inter(vec2 p,float s){
+    return p.x+s*(p.y-p.x);
+}
+
+float smooth_inter(vec2 p,float s){
+    return line_inter(p,s*s*(3.0-2.0*s));
+}
+
+
+float noise3d(vec3 p){
+    /*
+    
+  /       /
+ /-------/
+/   |   /
+  / |    /
+ /__|---/
+/      /
+
+/: x
+-: y
+|: z
+
+    */
+    vec3 p_int = floor(p);
+    vec3 p_frac = fract(p);
+    
+    //x Axis lerp y+0 z+0 
+    float x_y0_z0 = smooth_inter(
+            vec2(noise3(p_int),noise3(p_int+vec3(1,0,0))),
+            p_frac.x
+    );
+    
+    //x Axis y+1 z +0
+    float x_y1_z0 = smooth_inter(
+            vec2(noise3(p_int+vec3(0,1,0)),noise3(p_int+vec3(1,1,0))),
+            p_frac.x
+    );
+
+    //x Axis y+0 z +1
+    float x_y0_z1 = smooth_inter(
+            vec2(noise3(p_int+vec3(0,0,1)),noise3(p_int+vec3(1,0,1))),
+            p_frac.x
+    );
+    //x Axis y+1 z +1
+    float x_y1_z1 = smooth_inter(
+            vec2(noise3(p_int+vec3(0,1,1)),noise3(p_int+vec3(1,1,1))),
+            p_frac.x
+    );
+    // y Axis z = 0
+    float y_z0 = smooth_inter(
+            vec2(x_y0_z0,x_y1_z0),
+            p_frac.y
+    );  
+    // y Axis z = 0
+    float y_z1 = smooth_inter(
+            vec2(x_y0_z1,x_y1_z1),
+            p_frac.y
+    );
+    // z Axis
+    float z = smooth_inter(
+            vec2(y_z0,y_z1),
+            p_frac.z
+    );
+    return z/255.; //float between 0 and 1
+
+}
+
+float octaves3d(vec3 p, int octaves){
+    float ret = 0.0;
+    float a = 0.5;
+    for(int i=0;i<octaves;i++){
+        ret += a*noise3d(p);
+        p = p * 2.03 + vec3(11.3,6.5,2.3);
+        a *= 0.5;
+    }
+    return ret;
+}
+
+
+mat2 rot2d(float angle){
+    float s = sin(angle);
+    float c = cos(angle);
+    return mat2(c, -s, s, c);
+}
+
+float sdSphere(vec3 p, float s){
+    return length(p) - s;
+}
+
+float sdBumpySphere(vec3 p,float s,float noise_amp){//sphere with octave noise applied
+    float distance = sdSphere(p,s);
+    //add terrain
+    float terrain_height = octaves3d(normalize(p),5);
+    distance -= (terrain_height-0.5)*noise_amp;
+    return distance;
+}
+
+float sdPlanet(vec3 p,float s,float noise_amp){//sphere with octave noise applied
+    float distance = sdSphere(p,s);
+    //add terrain
+    float terrain_height = octaves3d(normalize(p),5);
+    distance -= (terrain_height-0.5)*noise_amp;
+    return distance;
+}
+
+vec4 map(vec3 p){// vec4(col.r,col.g,col.b,distance);
+    //basic sphere as form
+    float distance = sdBumpySphere(p,1.,NOISE_AMP);
+    return vec4(
+            vec3(1.,1.,1.0),
+            distance
+    );
+}
+
+// astemate normals for lighting
+vec3 calcNormal(vec3 p){
+    const vec3 p1 = vec3(1,-1,-1);
+    const vec3 p2 = vec3(-1,-1,1);
+    const vec3 p3 = vec3(-1,1,-1);
+    const vec3 p4 = vec3(1,1,1);
+
+    return normalize(
+        p1 * map(p + p1*0.002).w + 
+        p2 * map(p + p2*0.002).w +
+        p3 * map(p + p3*0.002).w +
+        p4 * map(p + p3*0.002).w
+    );
+}
+
+vec3 march(vec3 rd,vec3 ro,out vec3 p){//-> color
+    // out p: stores the point, where the surface was hited, so it can be used for lighting calculations
+    float t = 0.; // total distance travled
+    vec3 col = vec3(0.);
+    //Raymarching
+    for(int i=0;i<80;i++){
+         p = ro + rd * t; //position along the ray
+         
+         vec4 d = map(p);//current distance to sceene
+         col = d.xyz;
+         t+=d.w; //march the ray
+         if(d.w < .001 || d.w > 100.) break;
+         
+    }
+    col = col/t/t*3.;
+    return col;
+}
+
+void main(){
+    vec2 uv = (gl_FragCoord.xy * 2. - iResolution.xy)/ iResolution.y;
+    vec2 m = (iMouse.xy * 2. - iResolution.xy)/ iResolution.y;
+    //init
+    vec3 ro = vec3(0,0,-3);//ray origin point distance from screen
+    vec3 rd = normalize(vec3(uv,1)); //pixel ray
+    vec3 col = vec3(0);
+
+    //Horizontal camera rotation
+    ro.xz *= rot2d(-m.x*2.);//comment for rotation from the camera
+    rd.xz *= rot2d(-m.x*2.);
+
+
+
+    
+    vec3 p_hit;
+    col = march(rd,ro,p_hit);
+    
+    
+    // basic lighting (direct lighting using dotproduct(normals,sun))
+    // "how mudch points the surface that includes the current point to the sun?"
+    vec3 n = calcNormal(p_hit);
+    vec3 sun = vec3(0.6,0.3,0.55);
+    float dif = clamp(dot(n, sun), 0.0, 1.0);
+    col = col * (1.4 * dif + 0.03);
+    
+    //gama correction
+    col = pow(max(col, 0.0), vec3(0.4545));
+
+    final_color = vec4(col,1.0);
+
+}

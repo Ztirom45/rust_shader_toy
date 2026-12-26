@@ -121,7 +121,7 @@ void main()
     float t = 0.; // total distance travled
     
     
-    //Horizontal vamera rotation
+    //Horizontal camera rotation
     ro.xz *= rot2d(-m.x);//comment for rotation from the camera
     rd.xz *= rot2d(-m.x);
     
