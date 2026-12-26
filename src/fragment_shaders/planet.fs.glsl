@@ -161,7 +161,14 @@ float planet_terrain(vec3 n){
 }
 
 vec4 sdPlanet(vec3 p,float s,float noise_amp){//sphere with octave noise applied
-    float distance = sdSphere(p,s);
+
+    
+    float distance = sdSphere(p,s); 
+    //low lod version if ray is far away
+    if(distance > 0.5){
+        return vec4(vec3(0.,0.,1.),distance);
+    }
+
     //add terrain
     float terrain_height = planet_terrain(normalize(p));
     distance -= (max(terrain_height,sea_level)-0.5)*noise_amp;
