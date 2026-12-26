@@ -7,8 +7,8 @@ uniform vec2 iResolution;
 uniform float iTime;
 uniform vec4 iMouse; // mouse pixel coords. xy: current (if MLB down), zw: click
 
-
-const float NOISE_AMP = 0.5;
+const float sea_level = 0.48;
+const vec3 sun = vec3(0.6,0.3,0.55);
 
 int hashlist[256] = {
      208,34,231,213,32,248,233,56,161,78,24,140,71,48,140,254,245,255,247,247,40,
@@ -110,7 +110,7 @@ float octaves3d(vec3 p, int octaves){
         p = p * 2.03 + vec3(11.3,6.5,2.3);
         a *= 0.5;
     }
-    return ret;
+    return ret/(1.-a);
 }
 
 
@@ -124,6 +124,7 @@ float sdSphere(vec3 p, float s){
     return length(p) - s;
 }
 
+
 float sdBumpySphere(vec3 p,float s,float noise_amp){//sphere with octave noise applied
     float distance = sdSphere(p,s);
     //add terrain
@@ -132,21 +133,54 @@ float sdBumpySphere(vec3 p,float s,float noise_amp){//sphere with octave noise a
     return distance;
 }
 
-float sdPlanet(vec3 p,float s,float noise_amp){//sphere with octave noise applied
+vec3 planet_terrain_color(float h){
+    vec3 col = vec3(0);
+    if(h > sea_level){
+        float sea_level_height = (h-sea_level)/(1.0 - sea_level)*1.2;
+        
+        vec3 sand  = vec3(0.76, 0.70, 0.50);
+        vec3 grass = vec3(0.16, 0.42, 0.17);
+        vec3 rock  = vec3(0.42, 0.37, 0.32);
+        vec3 snow  = vec3(0.93, 0.94, 0.95);
+         
+        col = mix(sand,  grass, smoothstep(0.05, 0.25, sea_level_height));
+        col = mix(col,   rock,  smoothstep(0.35, 0.60, sea_level_height));
+        col = mix(col,   snow,  smoothstep(0.65, 0.85, sea_level_height));
+    }else{//sea
+        float depth = clamp((sea_level - h) * 8.0, 0.0, 1.0);
+        col = mix(vec3(0.06, 0.27, 0.44), vec3(0.01, 0.07, 0.19), depth);
+    }
+    return col;
+}
+
+float planet_terrain(vec3 n){
+    float continents = octaves3d(n*1.4+11.3,5);
+    float details = octaves3d(n*0.7,4);
+    
+    return continents*0.75+details*0.25;
+}
+
+vec4 sdPlanet(vec3 p,float s,float noise_amp){//sphere with octave noise applied
     float distance = sdSphere(p,s);
     //add terrain
-    float terrain_height = octaves3d(normalize(p),5);
-    distance -= (terrain_height-0.5)*noise_amp;
-    return distance;
+    float terrain_height = planet_terrain(normalize(p));
+    distance -= (max(terrain_height,sea_level)-0.5)*noise_amp;
+    return vec4(
+            planet_terrain_color(terrain_height),
+            distance
+    );
+}
+
+vec4 union_objects(vec4 o1, vec4 o2){
+       if(o1.w > o2.w){
+           return o2;
+       }
+       return o1;
 }
 
 vec4 map(vec3 p){// vec4(col.r,col.g,col.b,distance);
     //basic sphere as form
-    float distance = sdBumpySphere(p,1.,NOISE_AMP);
-    return vec4(
-            vec3(1.,1.,1.0),
-            distance
-    );
+    return union_objects(sdPlanet(p,1.,0.2),vec4(vec3(0.5,0.5,0.5),sdBumpySphere(p-vec3(-2.0,0,0.),0.5,0.2)));
 }
 
 // astemate normals for lighting
@@ -160,7 +194,7 @@ vec3 calcNormal(vec3 p){
         p1 * map(p + p1*0.002).w + 
         p2 * map(p + p2*0.002).w +
         p3 * map(p + p3*0.002).w +
-        p4 * map(p + p3*0.002).w
+        p4 * map(p + p4*0.002).w
     );
 }
 
@@ -186,7 +220,7 @@ void main(){
     vec2 uv = (gl_FragCoord.xy * 2. - iResolution.xy)/ iResolution.y;
     vec2 m = (iMouse.xy * 2. - iResolution.xy)/ iResolution.y;
     //init
-    vec3 ro = vec3(0,0,-3);//ray origin point distance from screen
+    vec3 ro = vec3(0,0,-3-iTime/10.);//ray origin point distance from screen
     vec3 rd = normalize(vec3(uv,1)); //pixel ray
     vec3 col = vec3(0);
 
@@ -204,7 +238,7 @@ void main(){
     // basic lighting (direct lighting using dotproduct(normals,sun))
     // "how mudch points the surface that includes the current point to the sun?"
     vec3 n = calcNormal(p_hit);
-    vec3 sun = vec3(0.6,0.3,0.55);
+
     float dif = clamp(dot(n, sun), 0.0, 1.0);
     col = col * (1.4 * dif + 0.03);
     
