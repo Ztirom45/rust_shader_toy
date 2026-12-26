@@ -9,6 +9,7 @@ uniform vec4 iMouse; // mouse pixel coords. xy: current (if MLB down), zw: click
 
 const float sea_level = 0.48;
 const vec3 sun = vec3(0.6,0.3,0.55);
+const float MAX_RAY_DIST = 10.;
 
 int hashlist[256] = {
      208,34,231,213,32,248,233,56,161,78,24,140,71,48,140,254,245,255,247,247,40,
@@ -165,7 +166,7 @@ vec4 sdPlanet(vec3 p,float s,float noise_amp){//sphere with octave noise applied
     
     float distance = sdSphere(p,s); 
     //low lod version if ray is far away
-    if(distance > 0.5){
+    if(distance > noise_amp){
         return vec4(vec3(0.,0.,1.),distance);
     }
 
@@ -214,13 +215,16 @@ vec3 march(vec3 rd,vec3 ro,out vec3 p){//-> color
          p = ro + rd * t; //position along the ray
          
          vec4 d = map(p);//current distance to sceene
-         col = d.xyz;
+         col = d.xyz/t*3.;
          t+=d.w; //march the ray
          if(d.w < .001 || d.w > 100.) break;
          
     }
-    col = col/t/t*3.;
-    return col;
+    if(t < MAX_RAY_DIST){
+        return col;
+    }else{
+        return vec3(0.);
+    }
 }
 
 void main(){
@@ -232,8 +236,8 @@ void main(){
     vec3 col = vec3(0);
 
     //Horizontal camera rotation
-    ro.xz *= rot2d(-m.x*2.);//comment for rotation from the camera
-    rd.xz *= rot2d(-m.x*2.);
+    ro.xz *= rot2d(-m.x*2.-iTime);//comment for rotation from the camera
+    rd.xz *= rot2d(-m.x*2.-iTime);
 
 
 
