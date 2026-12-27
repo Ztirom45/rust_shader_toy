@@ -1,5 +1,3 @@
-use beryllium::*;
-
 mod app;
 mod shader;
 use crate::app::*;

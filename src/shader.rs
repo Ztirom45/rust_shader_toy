@@ -1,6 +1,5 @@
 use ogl33::*;
 use std::env;
-use std::ffi::CString;
 use std::fs;
 
 const VERT_SHADER: &str = r#"#version 420 core
@@ -57,14 +56,14 @@ pub unsafe fn make_shader() -> u32{
       panic!("Vertex Compile Error: {}", String::from_utf8_lossy(&v));
     }
     
-    let FRAG_SHADER = get_fragment_shader();
+    let frag_shader = get_fragment_shader();
     let fragment_shader = glCreateShader(GL_FRAGMENT_SHADER);
     assert_ne!(fragment_shader, 0);
     glShaderSource(
       fragment_shader,
       1,
-      &(FRAG_SHADER.as_bytes().as_ptr().cast()),
-      &(FRAG_SHADER.len().try_into().unwrap()),
+      &(frag_shader.as_bytes().as_ptr().cast()),
+      &(frag_shader.len().try_into().unwrap()),
     );
     glCompileShader(fragment_shader);
     let mut success = 0;

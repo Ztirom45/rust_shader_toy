@@ -30,12 +30,6 @@ pub struct App{
   pub last_tick:f32, //for fps calc
 }
 
- 
-type Vertex = [f32; 3];
-const VERTICES: [Vertex; 3] =
-    [[-0.5, -0.5, 0.0], [0.5, -0.5, 0.0], [0.0, 0.5, 0.0]];
-    
-
 
 impl App{
   pub fn new() -> Self{
@@ -44,12 +38,6 @@ impl App{
     sdl.set_gl_context_major_version(3).unwrap();
     sdl.set_gl_context_major_version(3).unwrap();
     sdl.set_gl_profile(video::GlProfile::Core).unwrap();
-    #[cfg(target_os = "macos")]
-    {
-    sdl
-      .set_gl_context_flags(video::GlContextFlags::FORWARD_COMPATIBLE)
-      .unwrap();
-    }
 
     let win_args = video::CreateWinArgs {
         title: "test",
