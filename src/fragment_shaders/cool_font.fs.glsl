@@ -133,10 +133,14 @@ void main()
     vec3 red = vec3(1,0,0);
 
     vec2 uv = (gl_FragCoord.xy * 2. - iResolution.xy)/ iResolution.y;
+    
+    float TIME_LEFT_TO_RIGHT = 5.;
+    // a gradiant that moves its peak from left to right
     float gradiant = 1.-(gl_FragCoord.y/iResolution.y);
+    gradiant *= mix(1.,0., abs(gl_FragCoord.x/iResolution.x-(iTime-2.)/TIME_LEFT_TO_RIGHT));
     
     if(string_char_size(ZTIROM_STRING,vec2(0.2,0.7),vec2(0.1,0.1/3*5))){
-        gradiant = max(0.,gradiant-(iTime+0.4)/10.);
+        gradiant = max(0.,gradiant-0.4);
     }
 
     float noise_var = octaves2d(-gl_FragCoord.xy/30+vec2(0.0,iTime*10.),4); 
