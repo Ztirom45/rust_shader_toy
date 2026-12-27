@@ -7,9 +7,12 @@ uniform vec2 iResolution;
 uniform float iTime;
 uniform vec4 iMouse; // mouse pixel coords. xy: current (if MLB down), zw: click
 
+const uint MARCH_STEPS = 60;
+
 const float sea_level = 0.48;
 const vec3 sun = vec3(0.6,0.3,0.55);
 const float MAX_RAY_DIST = 10.;
+
 
 int hashlist[256] = {
      208,34,231,213,32,248,233,56,161,78,24,140,71,48,140,254,245,255,247,247,40,
@@ -129,7 +132,7 @@ float sdSphere(vec3 p, float s){
 float sdBumpySphere(vec3 p,float s,float noise_amp){//sphere with octave noise applied
     float distance = sdSphere(p,s);
     //add terrain
-    float terrain_height = octaves3d(normalize(p),5);
+    float terrain_height = octaves3d(normalize(p)*2,5);
     distance -= (terrain_height-0.5)*noise_amp;
     return distance;
 }
@@ -166,7 +169,8 @@ vec4 sdPlanet(vec3 p,float s,float noise_amp){//sphere with octave noise applied
     
     float distance = sdSphere(p,s); 
     //low lod version if ray is far away
-    if(distance > noise_amp){
+    
+    if(distance > noise_amp/1.8){
         return vec4(vec3(0.,0.,1.),distance);
     }
 
@@ -211,7 +215,7 @@ vec3 march(vec3 rd,vec3 ro,out vec3 p){//-> color
     float t = 0.; // total distance travled
     vec3 col = vec3(0.);
     //Raymarching
-    for(int i=0;i<80;i++){
+    for(int i=0;i<MARCH_STEPS;i++){
          p = ro + rd * t; //position along the ray
          
          vec4 d = map(p);//current distance to sceene

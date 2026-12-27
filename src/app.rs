@@ -13,6 +13,12 @@ pub struct MouseState{
   pub right_button:bool,
 }
 
+pub struct UniformLocations{
+  pub i_resolution_location:i32,
+  pub i_time_location:i32,
+  pub i_mouse_location:i32,
+}
+
 pub struct App{
   pub sdl:Sdl,
   pub win:GlWindow,
@@ -20,6 +26,7 @@ pub struct App{
   pub start_time:Instant,
   pub is_running:bool,
   pub i_mouse:MouseState,
+  pub uniform_locations:UniformLocations,
 }
 
  
@@ -72,6 +79,44 @@ impl App{
       glEnableVertexAttribArray(0);
       shader_program = make_shader();
     }
+
+    // get uniform locations:
+    let mut uniform_locations = UniformLocations { 
+      i_resolution_location:0, 
+      i_time_location:0, 
+      i_mouse_location:0 
+    };
+    unsafe{
+        uniform_locations.i_resolution_location = glGetUniformLocation(
+        shader_program,
+        CString::new("iResolution").unwrap().as_ptr() as *const i8
+        );
+	if uniform_locations.i_resolution_location<0{
+	    println!("error: couldn't find iResolution uniform. maybe not used\n");
+	}
+       
+        uniform_locations.i_time_location = glGetUniformLocation(
+        shader_program,
+        CString::new("iTime").unwrap().as_ptr() as *const i8
+        );
+        
+	if uniform_locations.i_time_location<0{
+		println!("error: couldn't find iTime uniform. maybe unused\n");
+	}
+
+        uniform_locations.i_mouse_location = glGetUniformLocation(
+        shader_program,
+        CString::new("iMouse").unwrap().as_ptr() as *const i8
+        );
+        
+	if uniform_locations.i_mouse_location<0{
+		println!("error: couldn't find iMouse uniform. maybe unused\n");
+	}
+
+
+    }
+
+
     //let shader = Shader::new(&win);
     return Self{
       sdl,
@@ -79,7 +124,8 @@ impl App{
       shader_program,
       start_time:Instant::now(),
       is_running:true,
-      i_mouse:MouseState { x: 0, y: 0, left_button: false, right_button: false }
+      i_mouse:MouseState { x: 0, y: 0, left_button: false, right_button: false },
+      uniform_locations,
     };
   }
 
@@ -91,46 +137,26 @@ impl App{
         load_gl_with(|f_name| self.win.get_proc_address(f_name as *const u8));
         glViewport(0, 0, i_resolution.0*2, i_resolution.1*2);
         
-        let i_resolution_location = glGetUniformLocation(
-        self.shader_program,
-        CString::new("iResolution").unwrap().as_ptr() as *const i8
-        );
-	if i_resolution_location>=0{
-		glUniform2f(i_resolution_location,i_resolution.0 as f32,i_resolution.1 as f32);
-	}else{
-		println!("error: couldn't find iResolution uniform. maybe not used\n");
-	}
-        
+
+	if self.uniform_locations.i_resolution_location>=0{
+		glUniform2f(self.uniform_locations.i_resolution_location,i_resolution.0 as f32,i_resolution.1 as f32);
+	}        
         //update iTime
         let i_time:f32 = self.start_time.elapsed().as_secs_f32();
-        let i_time_location = glGetUniformLocation(
-        self.shader_program,
-        CString::new("iTime").unwrap().as_ptr() as *const i8
-        );
-        
-	if i_time_location>=0{
-		glUniform1f(i_time_location,i_time);
-	}else{
-		println!("error: couldn't find iTime uniform. maybe unused\n");
+
+	if self.uniform_locations.i_time_location>=0{
+		glUniform1f(self.uniform_locations.i_time_location,i_time);
 	}
 
-
         //update iMouse
-        let i_mouse_location = glGetUniformLocation(
-        self.shader_program,
-        CString::new("iMouse").unwrap().as_ptr() as *const i8
-        );
-        
-	if i_mouse_location>=0{
+	if self.uniform_locations.i_mouse_location>=0{
 		glUniform4f(
-                  i_mouse_location,
+                  self.uniform_locations.i_mouse_location,
                   self.i_mouse.x as f32,
                   self.i_mouse.y as f32,
                   self.i_mouse.left_button as i32 as f32,
                   self.i_mouse.right_button as i32 as f32
                 );
-	}else{
-		println!("error: couldn't find iMouse uniform. maybe unused\n");
 	}
         }
 

@@ -9,6 +9,7 @@ uniform vec4 iMouse; // mouse pixel coords. xy: current (if MLB down), zw: click
 const uint CHAR_WIDTH = 3;
 const uint CHAR_HEIGHT = 5;
 const uint font_len = 44;
+//font letter images 3x5 binary image 16bit packet (TODO uint is 32bit => not optimal packing)
 const uint font[font_len] = {
   0x5BEF, 0x3AEB, 0x724F, 0x3B6B, 0x73CF, 0x13CF, 0x7B4F, 0x5BED, // A-H
   0x7497, 0x7B24, 0x5AED, 0x7249, 0x5BFD, 0x5B6B, 0x7B6F, 0x13EF, // I-P
