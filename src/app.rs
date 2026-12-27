@@ -27,6 +27,7 @@ pub struct App{
   pub is_running:bool,
   pub i_mouse:MouseState,
   pub uniform_locations:UniformLocations,
+  pub last_tick:f32, //for fps calc
 }
 
  
@@ -126,6 +127,7 @@ impl App{
       is_running:true,
       i_mouse:MouseState { x: 0, y: 0, left_button: false, right_button: false },
       uniform_locations,
+      last_tick:0.0,
     };
   }
 
@@ -211,6 +213,12 @@ impl App{
       //let x = events.mouse_state().x1();
   }
 
+  pub fn print_fps(&mut self){
+    let now:f32 = self.start_time.elapsed().as_secs_f32();
+    println!("{}",1./(now-self.last_tick));
+    self.last_tick = now;
+  }
+
   pub fn update(&mut self){ 
     self.handle_events();
     self.update_uniforms();
@@ -218,6 +226,8 @@ impl App{
     self.pre_draw();
     self.draw();
     self.win.swap_window();
+    self.print_fps();
+    
   }
 
   pub fn run(&mut self){
