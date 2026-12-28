@@ -17,7 +17,7 @@ uniform vec4 iMouse; // mouse pixel coords. xy: current (if MLB down), zw: click
 
 const uint MARCH_STEPS = 400;
 
-const float sea_level = 0.48;
+const float sea_level = 0.59;
 const vec3 sun = vec3(0.6,0.3,0.55);
 const float MAX_RAY_DIST = 100.;
 
@@ -152,16 +152,16 @@ float sdBumpySphere(vec3 p,float s,float noise_amp){//sphere with octave noise a
 vec3 planet_terrain_color(float h){
     vec3 col = vec3(0);
     if(h > sea_level){
-        float sea_level_height = (h-sea_level)/(1.0 - sea_level)*1.2;
+        float sea_level_height = (h-sea_level)/(1.0 - sea_level);
         
         vec3 sand  = vec3(0.76, 0.70, 0.50);
         vec3 grass = vec3(0.16, 0.42, 0.17);
         vec3 rock  = vec3(0.42, 0.37, 0.32);
         vec3 snow  = vec3(1., 1., 1.);
          
-        col = mix(sand,  grass, smoothstep(0.05, 0.25, sea_level_height));
-        col = mix(col,   rock,  smoothstep(0.35, 0.60, sea_level_height));
-        col = mix(col,   snow,  smoothstep(0.65, 0.85, sea_level_height));
+        col = mix(sand,  grass, smoothstep(0.05, 0.2, sea_level_height));
+        col = mix(col,   rock,  smoothstep(0.2, 0.4, sea_level_height));
+        col = mix(col,   snow,  smoothstep(0.3, 0.6, sea_level_height));
     }else{//sea
         float depth = clamp((sea_level - h) * 8.0, 0.0, 1.0);
         col = mix(vec3(0.06, 0.27, 0.44), vec3(0.01, 0.07, 0.19), depth);
@@ -171,11 +171,11 @@ vec3 planet_terrain_color(float h){
 
 float planet_terrain(vec3 n,float distance){
     //LOD
-    int continent_octaves = 7;
-    int detail_octaves = 5;
+    int continent_octaves = 5;
+    int detail_octaves = 3;
 
-    float continents = octaves3d(n*14.+11.3,continent_octaves);
-    float details = octaves3d(n*20.,detail_octaves);
+    float continents = octaves3d(n*3.+11.3,continent_octaves);
+    float details = octaves3d(n*30.,detail_octaves);
     
     return continents*0.75+details*0.25;
 }
