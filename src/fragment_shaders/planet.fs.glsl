@@ -174,8 +174,8 @@ float planet_terrain(vec3 n,float distance){
     int continent_octaves = 7;
     int detail_octaves = 5;
 
-    float continents = octaves3d(n*1.4+11.3,continent_octaves);
-    float details = octaves3d(n*0.7,detail_octaves);
+    float continents = octaves3d(n*14.+11.3,continent_octaves);
+    float details = octaves3d(n*20.,detail_octaves);
     
     return continents*0.75+details*0.25;
 }
