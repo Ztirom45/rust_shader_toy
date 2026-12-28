@@ -1,5 +1,13 @@
 #version 460 core
 
+/*
+performance:
+- lighting is the biggest performance killer
+=> ray marcher returns, if a object is hit and only calculates lighting than
+=> smaaler object => less lighting => better performance => more objects
+
+*/
+
 in vec4 gl_FragCoord;
 out vec4 final_color;
 
@@ -7,11 +15,11 @@ uniform vec2 iResolution;
 uniform float iTime;
 uniform vec4 iMouse; // mouse pixel coords. xy: current (if MLB down), zw: click
 
-const uint MARCH_STEPS = 60;
+const uint MARCH_STEPS = 400;
 
 const float sea_level = 0.48;
 const vec3 sun = vec3(0.6,0.3,0.55);
-const float MAX_RAY_DIST = 10.;
+const float MAX_RAY_DIST = 100.;
 
 
 int hashlist[256] = {
@@ -132,8 +140,12 @@ float sdSphere(vec3 p, float s){
 float sdBumpySphere(vec3 p,float s,float noise_amp){//sphere with octave noise applied
     float distance = sdSphere(p,s);
     //add terrain
-    float terrain_height = octaves3d(normalize(p)*2,5);
+    float terrain_height = octaves3d(normalize(p)*5.,3);
     distance -= (terrain_height-0.5)*noise_amp;
+    if(distance > noise_amp/1.8){
+        return distance;
+    }
+
     return distance;
 }
 
@@ -145,7 +157,7 @@ vec3 planet_terrain_color(float h){
         vec3 sand  = vec3(0.76, 0.70, 0.50);
         vec3 grass = vec3(0.16, 0.42, 0.17);
         vec3 rock  = vec3(0.42, 0.37, 0.32);
-        vec3 snow  = vec3(0.93, 0.94, 0.95);
+        vec3 snow  = vec3(1., 1., 1.);
          
         col = mix(sand,  grass, smoothstep(0.05, 0.25, sea_level_height));
         col = mix(col,   rock,  smoothstep(0.35, 0.60, sea_level_height));
@@ -157,9 +169,13 @@ vec3 planet_terrain_color(float h){
     return col;
 }
 
-float planet_terrain(vec3 n){
-    float continents = octaves3d(n*1.4+11.3,5);
-    float details = octaves3d(n*0.7,4);
+float planet_terrain(vec3 n,float distance){
+    //LOD
+    int continent_octaves = 7;
+    int detail_octaves = 5;
+
+    float continents = octaves3d(n*1.4+11.3,continent_octaves);
+    float details = octaves3d(n*0.7,detail_octaves);
     
     return continents*0.75+details*0.25;
 }
@@ -175,7 +191,7 @@ vec4 sdPlanet(vec3 p,float s,float noise_amp){//sphere with octave noise applied
     }
 
     //add terrain
-    float terrain_height = planet_terrain(normalize(p));
+    float terrain_height = planet_terrain(normalize(p),distance);
     distance -= (max(terrain_height,sea_level)-0.5)*noise_amp;
     return vec4(
             planet_terrain_color(terrain_height),
@@ -192,7 +208,13 @@ vec4 union_objects(vec4 o1, vec4 o2){
 
 vec4 map(vec3 p){// vec4(col.r,col.g,col.b,distance);
     //basic sphere as form
-    return union_objects(sdPlanet(p,1.,0.2),vec4(vec3(0.5,0.5,0.5),sdBumpySphere(p-vec3(-2.0,0,0.),0.5,0.2)));
+
+    vec3 planet_pos = p;
+    planet_pos.xz *= rot2d(iTime/5.);
+    return union_objects(
+            sdPlanet(planet_pos,1.,0.2),vec4(vec3(0.5,0.5,0.5),
+            sdSphere(planet_pos-vec3(-10.0,0,0.),0.5))
+    );
 }
 
 // astemate normals for lighting
@@ -210,7 +232,7 @@ vec3 calcNormal(vec3 p){
     );
 }
 
-vec3 march(vec3 rd,vec3 ro,out vec3 p){//-> color
+vec3 march(vec3 rd,vec3 ro,out vec3 p,out bool hit){//-> color
     // out p: stores the point, where the surface was hited, so it can be used for lighting calculations
     float t = 0.; // total distance travled
     vec3 col = vec3(0.);
@@ -225,8 +247,10 @@ vec3 march(vec3 rd,vec3 ro,out vec3 p){//-> color
          
     }
     if(t < MAX_RAY_DIST){
+        hit = true;
         return col;
     }else{
+        hit = false;
         return vec3(0.);
     }
 }
@@ -235,30 +259,33 @@ void main(){
     vec2 uv = (gl_FragCoord.xy * 2. - iResolution.xy)/ iResolution.y;
     vec2 m = (iMouse.xy * 2. - iResolution.xy)/ iResolution.y;
     //init
-    vec3 ro = vec3(0,0,-3-iTime/10.);//ray origin point distance from screen
+    vec3 ro = vec3(0,0,-4);//ray origin point distance from screen
     vec3 rd = normalize(vec3(uv,1)); //pixel ray
     vec3 col = vec3(0);
 
     //Horizontal camera rotation
-    ro.xz *= rot2d(-m.x*2.-iTime);//comment for rotation from the camera
-    rd.xz *= rot2d(-m.x*2.-iTime);
+    ro.xz *= rot2d(-m.x*2.);//comment for rotation from the camera
+    rd.xz *= rot2d(-m.x*2.);
 
 
 
     
     vec3 p_hit;
-    col = march(rd,ro,p_hit);
+    bool hit;
+    col = march(rd,ro,p_hit,hit);
     
     
     // basic lighting (direct lighting using dotproduct(normals,sun))
     // "how mudch points the surface that includes the current point to the sun?"
-    vec3 n = calcNormal(p_hit);
+    if(hit){
+        vec3 n = calcNormal(p_hit);
 
-    float dif = clamp(dot(n, sun), 0.0, 1.0);
-    col = col * (1.4 * dif + 0.03);
-    
-    //gama correction
-    col = pow(max(col, 0.0), vec3(0.4545));
+        float dif = clamp(dot(n, sun), 0.0, 1.0);
+        col = col * (1.4 * dif + 0.03);
+        //gama correction
+        col = pow(max(col, 0.0), vec3(0.4545));
+
+    }
 
     final_color = vec4(col,1.0);
 
