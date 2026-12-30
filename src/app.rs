@@ -1,9 +1,18 @@
-use std::{ffi::CString, time::Instant};
+use std::{
+  ffi::CString,
+  sync::mpsc::Receiver, 
+  time::Instant
+};
+
+use std::thread;
+use std::thread::JoinHandle;
+
 
 use beryllium::{init::InitFlags, video::GlWindow, *};
 
+
 use ogl33::*;
-use crate::shader::*;
+use crate::{shader::*, ui::SlidersMessage};
 
 //Warning: left_button and right button updates are not implemented yet
 pub struct MouseState{
@@ -20,6 +29,7 @@ pub struct UniformLocations{
 }
 
 pub struct App{
+  pub rx:Receiver<SlidersMessage>,
   pub sdl:Sdl,
   pub win:GlWindow,
   pub shader_program:u32,
@@ -32,7 +42,7 @@ pub struct App{
 
 
 impl App{
-  pub fn new() -> Self{
+  pub fn new(rx:Receiver<SlidersMessage>) -> Self{
     let sdl = Sdl::init(InitFlags::EVERYTHING);
 
     sdl.set_gl_context_major_version(3).unwrap();
@@ -108,6 +118,7 @@ impl App{
 
     //let shader = Shader::new(&win);
     return Self{
+      rx,
       sdl,
       win,
       shader_program,
@@ -228,3 +239,12 @@ impl App{
     //self.shader.clear(&self.win);
   }
 }
+
+pub fn get_opengl_handler(rx:Receiver<SlidersMessage>) -> JoinHandle<()>{
+  thread::spawn(||{
+    let mut app:App = App::new(rx
+    );
+    app.run();
+  })
+}
+

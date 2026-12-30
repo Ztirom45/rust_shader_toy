@@ -5,7 +5,19 @@ edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
+
+[dependencies.winit]
+default-features = false
+features = ["wayland"]
+version = "0.28.7"
+
+[dependencies.eframe]
+default-features = false
+features = ["default_fonts", "glow", "wayland"]
+version = "0.23.0"
+
 [dependencies]
+#sdl2 = "0.38"
 ogl33 = { version = "0.2.0", features = ["debug_error_checks"]}
 beryllium = "0.13.3"
 # usefull dependencies for futher dev:

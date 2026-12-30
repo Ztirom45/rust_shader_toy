@@ -172,10 +172,10 @@ vec3 planet_terrain_color(float h){
 float planet_terrain(vec3 n,float distance){
     //LOD
     int continent_octaves = 5;
-    int detail_octaves = 3;
+    int detail_octaves = 4;
 
     float continents = octaves3d(n*3.+11.3,continent_octaves);
-    float details = octaves3d(n*30.,detail_octaves);
+    float details = octaves3d(n*40.,detail_octaves);
     
     return continents*0.75+details*0.25;
 }
@@ -259,7 +259,7 @@ void main(){
     vec2 uv = (gl_FragCoord.xy * 2. - iResolution.xy)/ iResolution.y;
     vec2 m = (iMouse.xy * 2. - iResolution.xy)/ iResolution.y;
     //init
-    vec3 ro = vec3(0,0,-4);//ray origin point distance from screen
+    vec3 ro = vec3(0,0,-3);//ray origin point distance from screen
     vec3 rd = normalize(vec3(uv,1)); //pixel ray
     vec3 col = vec3(0);
 
