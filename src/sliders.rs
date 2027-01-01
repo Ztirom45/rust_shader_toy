@@ -1,6 +1,3 @@
-use ogl33::*;
-use std::env;
-use std::fs;
 
 #[derive(Clone)]
 pub struct SliderData{
@@ -94,9 +91,6 @@ pub fn find_sliders(shader_code_reference:&String) -> SlidersData{
           end_index = string_peace.find(";").unwrap() + start_index;
       },
       None => {
-        for slider in &slider_data.sliders{
-          println!("{}",slider.name);
-        }
         return slider_data;
       }
     };

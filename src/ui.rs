@@ -60,14 +60,8 @@ impl UiApp{
           latest = Some(p);
         }
         if let Some(mut p) = latest {
-            //print out message contant for debuging TODO rm later
             self.slider_data.sliders.clear();
             self.slider_data.sliders.append(&mut p.sliders);
-            for slider in &self.slider_data.sliders{
-              print!("ui recieved {} ", slider.name);
-              }
             }
-            println!("");
-
         }
 }

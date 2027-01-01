@@ -92,9 +92,7 @@ impl UniformSliders{
     }
     if let Some(p) = latest {
         self.update_from_message(&p);
-        //print out message contant for debuging TODO rm later
         for (index,value) in p.values.iter().enumerate(){
-          print!("{} ", value);
 	  if self.sliders[index].location>=0{
 	    unsafe{  
               glUniform1f(
@@ -104,7 +102,6 @@ impl UniformSliders{
             }
 	  }
         }
-        println!("");
 
 
     }
@@ -324,8 +321,7 @@ impl App{
     self.pre_draw();
     self.draw();
     self.win.swap_window();
-    //removed for debuging TODO add later
-    //self.print_fps();
+    self.print_fps();
     
   }
 
