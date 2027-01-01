@@ -94,13 +94,15 @@ pub fn find_sliders(shader_code_reference:&String) -> SlidersData{
         return slider_data;
       }
     };
-    let mut uniform_code_line =string_peace[..end_index-start_index].to_string();
-    match slider_data_from_uniform_code_line(&mut uniform_code_line){
-      Some(d)=>slider_data.sliders.push(d),
+    //validate if it is the keyword uniform and not <text>uniform, like a var var_uniform TODO
+      let mut uniform_code_line =string_peace[..end_index-start_index].to_string();
+      match slider_data_from_uniform_code_line(&mut uniform_code_line){
+        Some(d)=>
+          slider_data.sliders.push(d),
 
-      None => (),
-    }
-
+        None => (),
+      }
+    
     shader_code.replace_range(start_index..end_index,"");
   }
  
@@ -108,6 +110,7 @@ pub fn find_sliders(shader_code_reference:&String) -> SlidersData{
 
 pub fn slider_data_from_uniform_code_line(code_line:&mut String)->Option<SliderData>{
   code_line.replace_range(0..7, "");//remove the "uniform "
+  println!("cl: {}",code_line);
   let mut split_obj = code_line.trim().split(" ");
   let uniform_type = split_obj.next().unwrap();
   let uniform_name = split_obj.next().unwrap();

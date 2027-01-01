@@ -20,32 +20,23 @@ pub struct ShaderProgramInfo{
   pub sliders: SlidersData,
 }
 
-pub fn get_fragment_shader() -> ShaderStringInfo{
+pub fn get_fragment_shader() -> String{
     let args: Vec<String> = env::args().collect();
     let arg_len = args.len();
     match arg_len {
       1 => {
         let contents = fs::read_to_string("src/shader.fs.glsl")
           .expect("Not able to read file: src/shader.fs.glsl argument: maybe wrong path");
-          return ShaderStringInfo {
-            sliders: find_sliders(&contents),
-            shader_code: contents, 
-          };
+          return contents;
       },
       2 => {
           let contents = fs::read_to_string(args[1].clone())
           .expect("Not able to read file given as argument: maybe wrong path");
-          return ShaderStringInfo {
-            sliders: find_sliders(&contents),
-            shader_code: contents, 
-          };
+          return contents;
       }
       _ => {
         println!("not able to parse arguments");
-        return ShaderStringInfo{
-          shader_code:String::from(""),
-          sliders:SlidersData::new(),
-        };
+        return "".to_string();
       }
     }
 
@@ -76,8 +67,7 @@ pub unsafe fn make_shader() -> ShaderProgramInfo{
       panic!("Vertex Compile Error: {}", String::from_utf8_lossy(&v));
     }
     
-    let frag_shader_info = get_fragment_shader();
-    let frag_shader = frag_shader_info.shader_code;
+    let frag_shader = get_fragment_shader();
     let fragment_shader = glCreateShader(GL_FRAGMENT_SHADER);
     assert_ne!(fragment_shader, 0);
     glShaderSource(
@@ -119,7 +109,7 @@ pub unsafe fn make_shader() -> ShaderProgramInfo{
         v.as_mut_ptr().cast(),
       );
       v.set_len(log_len.try_into().unwrap());
-      panic!("Program Link Error: {}", String::from_utf8_lossy(&v));
+      println!("Program Link Error: {}", String::from_utf8_lossy(&v));
     }
     glDeleteShader(vertex_shader);
     glDeleteShader(fragment_shader);
@@ -127,7 +117,7 @@ pub unsafe fn make_shader() -> ShaderProgramInfo{
     glUseProgram(shader_program);
     ShaderProgramInfo{
       shader_program,
-      sliders:frag_shader_info.sliders,
+      sliders:find_sliders(&frag_shader),
     }
 }
 

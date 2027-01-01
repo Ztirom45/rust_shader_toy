@@ -45,10 +45,11 @@ impl eframe::App for UiApp {
             for slider in self.slider_data.sliders.iter_mut(){
                 ui.add(egui::Slider::new(&mut slider.value, slider.min_value ..=slider.max_value).text(slider.name.clone()));
             }
-            
-            self.tx.send(
-                self.slider_data.get_sliders_data()
-            ).unwrap();
+
+            //send slider data and close if it throws an error
+            if self.tx.send(self.slider_data.get_sliders_data()).is_err(){
+                //ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
         });
     }
 }

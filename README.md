@@ -7,6 +7,7 @@ a tool to execute glsl localy fragment shader like shader toy
 ## stack
 - this tool is based on berrylium (sdl bindings for rust) and ogl33
 - make sure to install sdl2 and ogl on your system
+- slider gui is written using efraim
 
 ## shader inputs
 ```glsl.fs
@@ -17,6 +18,14 @@ uniform float iTime; //time since the program has started
 uniform vec4 iMouse; //[0:2] mouse pixel coords, TODO: [2:4] left & right click 
 
 out vec4 final_color; //pixel output color
+```
+
+## sliders
+- Every uniform float except of the shader input uniforms specified above will added in the slider ui
+- every slider can be set to a float between -1.0 and 1.0
+- **make sure to not use the word uniform in your code except as the keyword uniform** 
+```
+uniform float slider_name;
 ```
 
 ## run

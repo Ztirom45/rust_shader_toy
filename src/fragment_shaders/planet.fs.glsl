@@ -15,6 +15,8 @@ uniform vec2 iResolution;
 uniform float iTime;
 uniform vec4 iMouse; // mouse pixel coords. xy: current (if MLB down), zw: click
 
+uniform float dist_u;
+
 const uint MARCH_STEPS = 400;
 
 const float sea_level = 0.59;
@@ -259,10 +261,12 @@ void main(){
     vec2 uv = (gl_FragCoord.xy * 2. - iResolution.xy)/ iResolution.y;
     vec2 m = (iMouse.xy * 2. - iResolution.xy)/ iResolution.y;
     //init
-    vec3 ro = vec3(0,0,-3);//ray origin point distance from screen
+
+    float dist = dist_u*10.;
+    vec3 ro = vec3(0,0,-3-dist);//ray origin point distance from screen
     vec3 rd = normalize(vec3(uv,1)); //pixel ray
     vec3 col = vec3(0);
-
+    
     //Horizontal camera rotation
     ro.xz *= rot2d(-m.x*2.);//comment for rotation from the camera
     rd.xz *= rot2d(-m.x*2.);
