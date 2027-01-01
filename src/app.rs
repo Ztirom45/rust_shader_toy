@@ -12,7 +12,8 @@ use beryllium::{init::InitFlags, video::GlWindow, *};
 
 
 use ogl33::*;
-use crate::{shader::*, ui::SlidersMessage};
+use crate::shader::*;
+use crate::sliders::*;
 
 //Warning: left_button and right button updates are not implemented yet
 pub struct MouseState{
@@ -28,6 +29,76 @@ pub struct UniformLocations{
   pub i_mouse_location:i32,
 }
 
+pub struct UniformSlider{
+  pub location:i32,
+  pub data:SliderData,
+}
+
+impl UniformSlider{
+  pub fn find_location(&mut self,shader_program:u32){
+    unsafe{  
+      self.location = glGetUniformLocation(
+          shader_program,
+          CString::new(self.data.name.as_str()).unwrap().as_ptr() as *const i8
+      );
+      if self.location<0{
+          println!("error: couldn't find {} uniform. maybe not used\n",self.data.name);
+      }
+    }
+  }
+}
+
+pub struct UniformSliders{
+  sliders:Vec<UniformSlider>,
+  shader_program:u32,
+}
+
+impl UniformSliders{
+
+  pub fn set_sliders(&mut self,new:SlidersData){
+    self.sliders.clear();
+    for slider in new.sliders{
+      let mut uniform_slider = UniformSlider{
+         data:slider,
+         location:0,
+      };
+      uniform_slider.find_location(self.shader_program);
+      self.sliders.push(uniform_slider);
+    }
+  }
+
+  pub fn update_from_message(&mut self, slider_message:&SlidersMessage){
+    for (index,value) in slider_message.values.iter().enumerate(){
+      self.sliders[index].data.value = *value;
+    }
+  }
+
+  fn update_uniforms(&mut self, rx:&Receiver<SlidersMessage>){
+    let mut latest = None;
+    while let Ok(p) = rx.try_recv() {
+      latest = Some(p);
+    }
+    if let Some(p) = latest {
+        self.update_from_message(&p);
+        //print out message contant for debuging TODO rm later
+        for (index,value) in p.values.iter().enumerate(){
+          print!("{} ", value);
+	  if self.sliders[index].location>=0{
+	    unsafe{  
+              glUniform1f(
+                self.sliders[index].location,
+                value.clone()
+              );
+            }
+	  }
+        }
+        println!("");
+
+
+    }
+  }
+}
+
 pub struct App{
   pub rx:Receiver<SlidersMessage>,
   pub sdl:Sdl,
@@ -38,6 +109,7 @@ pub struct App{
   pub i_mouse:MouseState,
   pub uniform_locations:UniformLocations,
   pub last_tick:f32, //for fps calc
+  pub uniform_sliders:UniformSliders,
 }
 
 
@@ -64,8 +136,8 @@ impl App{
     /*unsafe{  
       ogl33::glEnable(ogl33::GL_TEXTURE_2D);
     }*/
-    //creat mesh
     let shader_program:u32;
+    let shader_sliders:SlidersData;
     unsafe{ 
       load_gl_with(|f_name| win.get_proc_address(f_name.cast()));
 
@@ -76,7 +148,10 @@ impl App{
       assert_ne!(vao, 0);
       glBindVertexArray(vao);
       glEnableVertexAttribArray(0);
-      shader_program = make_shader();
+
+      let shader_program_info = make_shader();
+      shader_sliders = shader_program_info.sliders;
+      shader_program = shader_program_info.shader_program;
     }
 
     // get uniform locations:
@@ -114,8 +189,13 @@ impl App{
 
 
     }
-
-
+    
+    let mut uniform_sliders = UniformSliders{
+      sliders:vec![],
+      shader_program,
+    };
+    uniform_sliders.set_sliders(shader_sliders);
+    
     //let shader = Shader::new(&win);
     return Self{
       rx,
@@ -127,10 +207,11 @@ impl App{
       i_mouse:MouseState { x: 0, y: 0, left_button: false, right_button: false },
       uniform_locations,
       last_tick:0.0,
+      uniform_sliders,
     };
   }
 
-  pub  fn update_uniforms(&mut self){
+  pub fn update_uniforms(&mut self){
         //update iResolution
         
         let i_resolution = self.win.get_window_size();
@@ -160,6 +241,9 @@ impl App{
                 );
 	}
         }
+
+        //update sliders:
+        self.uniform_sliders.update_uniforms(&self.rx);
 
    
   }
@@ -225,7 +309,8 @@ impl App{
     self.pre_draw();
     self.draw();
     self.win.swap_window();
-    self.print_fps();
+    //removed for debuging TODO add later
+    //self.print_fps();
     
   }
 
