@@ -1,3 +1,4 @@
+use std::sync::mpsc::Sender;
 use std::{
   ffi::CString,
   sync::mpsc::Receiver, 
@@ -67,6 +68,17 @@ impl UniformSliders{
     }
   }
 
+  pub fn send_sliders(&mut self, tx:&Sender<SlidersData>){
+    tx.send(
+      self.to_sliders_data()
+    ).unwrap();
+  }
+
+  pub fn to_sliders_data(&mut self) -> SlidersData{
+    SlidersData{
+      sliders:self.sliders.iter().map(|uniform_slider|uniform_slider.data.clone()).collect(),
+    }
+  }
   pub fn update_from_message(&mut self, slider_message:&SlidersMessage){
     for (index,value) in slider_message.values.iter().enumerate(){
       self.sliders[index].data.value = *value;
@@ -101,6 +113,7 @@ impl UniformSliders{
 
 pub struct App{
   pub rx:Receiver<SlidersMessage>,
+  pub tx:Sender<SlidersData>,
   pub sdl:Sdl,
   pub win:GlWindow,
   pub shader_program:u32,
@@ -114,7 +127,7 @@ pub struct App{
 
 
 impl App{
-  pub fn new(rx:Receiver<SlidersMessage>) -> Self{
+  pub fn new(rx:Receiver<SlidersMessage>,tx:Sender<SlidersData>) -> Self{
     let sdl = Sdl::init(InitFlags::EVERYTHING);
 
     sdl.set_gl_context_major_version(3).unwrap();
@@ -195,10 +208,12 @@ impl App{
       shader_program,
     };
     uniform_sliders.set_sliders(shader_sliders);
-    
+    uniform_sliders.send_sliders(&tx);
+
     //let shader = Shader::new(&win);
     return Self{
       rx,
+      tx,
       sdl,
       win,
       shader_program,
@@ -325,9 +340,9 @@ impl App{
   }
 }
 
-pub fn get_opengl_handler(rx:Receiver<SlidersMessage>) -> JoinHandle<()>{
+pub fn get_opengl_handler(rx:Receiver<SlidersMessage>,tx:Sender<SlidersData>) -> JoinHandle<()>{
   thread::spawn(||{
-    let mut app:App = App::new(rx
+    let mut app:App = App::new(rx,tx
     );
     app.run();
   })

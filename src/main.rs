@@ -11,9 +11,10 @@ use std::sync::mpsc;
 
 
 fn main() {
-  let (tx, rx) = mpsc::channel::<SlidersMessage>();
+  let (tx_ui_ogl, rx_ui_ogl) = mpsc::channel::<SlidersMessage>();
+  let (tx_ogl_ui, rx_ogl_ui) = mpsc::channel::<SlidersData>();
 
-  get_opengl_handler(rx);
-  get_gui_handler(tx).join().unwrap();
+  get_opengl_handler(rx_ui_ogl,tx_ogl_ui);
+  get_gui_handler(rx_ogl_ui,tx_ui_ogl).join().unwrap();
 
 }

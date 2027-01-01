@@ -28,7 +28,7 @@ impl SlidersMessage{
 impl SlidersData{
     pub fn new() -> Self{
         SlidersData{
-            sliders:vec![SliderData{name:String::from("test"),value:0.,min_value:0.0,max_value:1.0}],
+            sliders:Vec::new(),
         }
     }
     pub fn get_sliders_data(&self) -> SlidersMessage{
